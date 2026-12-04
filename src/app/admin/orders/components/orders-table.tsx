@@ -12,7 +12,14 @@ import { formatStoreDateTime } from '@lib/utils';
 
 import { useUrlPagination } from '../../components/list-toolbar';
 
-export function OrdersTable({ data }: { data: Paginated<OrderRowDTO> }) {
+export function OrdersTable({
+  data,
+  businessNames,
+}: {
+  data: Paginated<OrderRowDTO>;
+  /** Business slug → name. When given, a Store column shows each order's business. */
+  businessNames?: Record<string, string>;
+}) {
   const router = useRouter();
   const { onPaginate } = useUrlPagination();
 
@@ -47,6 +54,19 @@ export function OrdersTable({ data }: { data: Paginated<OrderRowDTO> }) {
         </div>
       ),
     },
+    ...(businessNames
+      ? [
+          {
+            key: 'store',
+            header: 'Store',
+            wrap: true,
+            minWidth: 120,
+            cell: (o: OrderRowDTO) => (
+              <span className="text-ink">{businessNames[o.business] ?? o.business}</span>
+            ),
+          },
+        ]
+      : []),
     {
       key: 'platform',
       header: 'Platform',

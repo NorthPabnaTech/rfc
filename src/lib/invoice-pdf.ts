@@ -1,7 +1,11 @@
 import { jsPDF } from 'jspdf';
 
 import type { BusinessDTO, OrderDTO } from '@/types';
-import { ORDER_PLATFORM_LABELS, PAYMENT_METHOD_LABELS } from '@lib/constants';
+import {
+  DEFAULT_BUSINESS_SLUG,
+  ORDER_PLATFORM_LABELS,
+  PAYMENT_METHOD_LABELS,
+} from '@lib/constants';
 import { formatNumber, formatStoreDate } from '@lib/utils';
 
 type StoreIdentity = Pick<BusinessDTO, 'name' | 'address' | 'phone'> & {
@@ -12,7 +16,25 @@ const DEFAULT_STORE: StoreIdentity = {
   name: 'RFC Gadget',
   address: 'Hazipara, Uttor Badda, Dhaka',
   phone: '01330363517',
+  // The header band is dark, so use the light RFC mark.
+  logoUrl: '/brand/rfc-mark-light.png',
 };
+
+/**
+ * The store an invoice is issued by: the order's own business (RFC Gadget,
+ * Gadget Guardian…), with its name, logo, address and phone. RFC Gadget falls
+ * back to its built-in details and mark for anything not filled in.
+ */
+function storeFor(business?: BusinessDTO | null): StoreIdentity {
+  if (!business) return DEFAULT_STORE;
+  const isRfc = business.slug === DEFAULT_BUSINESS_SLUG;
+  return {
+    name: business.name.trim() || DEFAULT_STORE.name,
+    address: business.address?.trim() || (isRfc ? DEFAULT_STORE.address : undefined),
+    phone: business.phone?.trim() || (isRfc ? DEFAULT_STORE.phone : undefined),
+    logoUrl: business.logo?.url || (isRfc ? DEFAULT_STORE.logoUrl : undefined),
+  };
+}
 
 const tk = (n: number) => `Tk ${formatNumber(n)}`;
 const HAS_NON_ASCII = /[^\x00-\x7F]/;
@@ -153,14 +175,9 @@ function wrapSmartText(
  */
 export async function downloadOrderInvoicePdf(
   order: OrderDTO,
-  store?: Partial<StoreIdentity>,
+  business?: BusinessDTO | null,
 ): Promise<void> {
-  const biz: StoreIdentity = {
-    name: store?.name?.trim() || DEFAULT_STORE.name,
-    address: store ? store.address?.trim() : DEFAULT_STORE.address,
-    phone: store ? store.phone?.trim() : DEFAULT_STORE.phone,
-    logoUrl: store?.logoUrl,
-  };
+  const biz = storeFor(business);
 
   const logo = biz.logoUrl ? await loadLogoPng(biz.logoUrl) : null;
 

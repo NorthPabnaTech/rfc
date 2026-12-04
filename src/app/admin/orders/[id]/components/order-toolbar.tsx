@@ -47,12 +47,7 @@ export function OrderToolbar({
         variant="primary"
         size="sm"
         onClick={() => {
-          void downloadOrderInvoicePdf(order, {
-            name: business?.name,
-            address: business?.address,
-            phone: business?.phone,
-            logoUrl: business?.logo?.url,
-          });
+          void downloadOrderInvoicePdf(order, business);
         }}
       >
         <Icon name="download" size={14} /> Download invoice

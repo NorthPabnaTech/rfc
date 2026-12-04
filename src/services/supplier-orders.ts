@@ -281,6 +281,15 @@ export async function confirmAndSendSupplierOrder(
 ): Promise<SupplierOrderDTO> {
   await connectDB();
 
+  // Cancelled or archived (test) orders must never reach the supplier.
+  const pendingRecord = await SupplierOrderModel.findById(input.supplierOrderId, 'order').lean();
+  if (pendingRecord) {
+    const parent = await OrderModel.findById(pendingRecord.order, 'status').lean();
+    if (parent && (parent.status === 'cancelled' || parent.status === 'archived')) {
+      throw new AppError(`This order is ${parent.status}, so it can't be sent to the supplier.`);
+    }
+  }
+
   // Atomic lock prevents duplicate submissions on double-click or concurrent retries.
   const locked = await SupplierOrderModel.findOneAndUpdate(
     {

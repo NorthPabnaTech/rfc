@@ -128,13 +128,16 @@ export default async function AdminOrderPage({
               <OrderTotals order={order} admin supplierOrders={normalizedSupplierOrders} />
             </div>
           </Card>
-          <SupplierFulfillmentCard
-            supplierOrders={normalizedSupplierOrders}
-            productMeta={productMeta}
-            orderStatus={order.status}
-            isResellerOrder={order.platform === 'reseller'}
-            resellerPriceTotal={order.resellerSummary?.resellerPriceTotal}
-          />
+          {/* Cancelled or archived orders are never sent to the supplier. */}
+          {order.status !== 'cancelled' && order.status !== 'archived' && (
+            <SupplierFulfillmentCard
+              supplierOrders={normalizedSupplierOrders}
+              productMeta={productMeta}
+              orderStatus={order.status}
+              isResellerOrder={order.platform === 'reseller'}
+              resellerPriceTotal={order.resellerSummary?.resellerPriceTotal}
+            />
+          )}
           {order.returnedItems && order.returnedItems.length > 0 && (
             <Card title="Returned items">
               <ul className="divide-line divide-y text-sm">

@@ -92,7 +92,10 @@ export default async function AdminOrdersPage({
           },
         ]}
       />
-      <OrdersTable data={data} />
+      <OrdersTable
+        data={data}
+        businessNames={Object.fromEntries(businesses.map((b) => [b.slug, b.name]))}
+      />
     </>
   );
 }
