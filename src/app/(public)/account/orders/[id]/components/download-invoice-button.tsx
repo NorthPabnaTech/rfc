@@ -3,7 +3,7 @@
 import type { BusinessDTO, OrderDTO } from '@/types';
 import { Icon } from '@components/icon/icon';
 import { Button } from '@components/ui/button';
-import { downloadOrderInvoicePdf } from '@lib/invoice-pdf';
+import { downloadOrderInvoice } from '@lib/invoice-image';
 
 export function DownloadInvoiceButton({
   order,
@@ -18,7 +18,7 @@ export function DownloadInvoiceButton({
       variant="primary"
       size="sm"
       onClick={() => {
-        void downloadOrderInvoicePdf(order, business);
+        void downloadOrderInvoice(order, business);
       }}
     >
       <Icon name="download" size={14} /> Download invoice

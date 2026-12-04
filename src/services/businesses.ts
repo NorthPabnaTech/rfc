@@ -7,7 +7,7 @@ import {
   ProductModel,
 } from '@/database';
 import type { BusinessDTO } from '@/types';
-import { DEFAULT_BUSINESS_SLUG } from '@lib/constants';
+import { DEFAULT_BUSINESS_SLUG, EXTERNAL_STOREFRONT_BUSINESS_SLUG } from '@lib/constants';
 import { AppError } from '@lib/errors';
 import { slugify } from '@lib/slug';
 import type { BusinessOutput } from '@lib/validators/management';
@@ -21,6 +21,16 @@ const DEFAULT_BUSINESSES = [
     description: 'Public gadget & electronics storefront',
     invoicePrefix: 'RFC',
     isPublicStorefront: true,
+    isActive: true,
+  },
+  {
+    // Brand of the external storefront (see EXTERNAL_STOREFRONT_BUSINESS_SLUG).
+    // Created once if missing; edit its logo, address and phone in Businesses.
+    name: 'Gadget Guardian',
+    slug: EXTERNAL_STOREFRONT_BUSINESS_SLUG,
+    description: 'Orders from the Gadget Guardian site (sells the RFC catalog)',
+    invoicePrefix: 'GG',
+    isPublicStorefront: false,
     isActive: true,
   },
   {
@@ -85,11 +95,13 @@ export async function listBusinesses(
 }
 
 export function businessQueryFilter(
-  business = DEFAULT_BUSINESS_SLUG,
+  business: string | string[] = DEFAULT_BUSINESS_SLUG,
 ): string | { $in: (string | null)[] } {
-  return business === DEFAULT_BUSINESS_SLUG
-    ? { $in: [DEFAULT_BUSINESS_SLUG, null] }
-    : business;
+  const slugs = Array.isArray(business) ? business : [business];
+  if (slugs.length === 1 && slugs[0] !== DEFAULT_BUSINESS_SLUG) return slugs[0]!;
+  // Old records have no business: they belong to the default store.
+  const values = slugs.flatMap((s) => (s === DEFAULT_BUSINESS_SLUG ? [s, null] : [s]));
+  return { $in: [...new Set(values)] };
 }
 
 export async function resolvePublicStorefrontBusiness(slug?: string | null): Promise<string> {

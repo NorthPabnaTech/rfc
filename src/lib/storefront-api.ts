@@ -4,7 +4,8 @@ import { jwtVerify, SignJWT } from 'jose';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { resolvePublicStorefrontBusiness } from '@/services/businesses';
+import { ensureDefaultBusinesses, resolvePublicStorefrontBusiness } from '@/services/businesses';
+import { DEFAULT_BUSINESS_SLUG, EXTERNAL_STOREFRONT_BUSINESS_SLUG } from '@lib/constants';
 import { serverEnv } from '@lib/env';
 import { AppError, zodFieldErrors } from '@lib/errors';
 
@@ -18,9 +19,26 @@ export const STOREFRONT_CORS_HEADERS: Record<string, string> = {
 };
 
 export async function getStorefrontBusiness(req: NextRequest): Promise<string> {
-  const slug =
-    req.nextUrl.searchParams.get('business') ?? req.headers.get('x-business-slug');
+  const slug = req.nextUrl.searchParams.get('business') ?? req.headers.get('x-business-slug');
   return resolvePublicStorefrontBusiness(slug);
+}
+
+/**
+ * The business orders from the external storefront (the Gadget Guardian site)
+ * are booked under: products and prices come from the RFC catalog, but the
+ * order carries Gadget Guardian's name, logo and invoice prefix. Any other
+ * catalog a client asks for keeps its own business.
+ */
+export async function getStorefrontOrderBusiness(catalog: string): Promise<string> {
+  if (catalog !== DEFAULT_BUSINESS_SLUG) return catalog;
+  await ensureDefaultBusinesses(); // creates Gadget Guardian if it is missing
+  return EXTERNAL_STOREFRONT_BUSINESS_SLUG;
+}
+
+/** Businesses whose orders the external storefront's customers can see. */
+export async function getStorefrontOrderBusinesses(req: NextRequest): Promise<string[]> {
+  const catalog = await getStorefrontBusiness(req);
+  return [...new Set([catalog, await getStorefrontOrderBusiness(catalog)])];
 }
 
 export function storefrontOptionsResponse(): NextResponse {
@@ -64,7 +82,10 @@ export function verifyStorefrontKey(req: NextRequest): NextResponse | null {
   if (!expected) return null;
 
   const headerKey = req.headers.get('x-storefront-key')?.trim();
-  const bearer = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+  const bearer = req.headers
+    .get('authorization')
+    ?.replace(/^Bearer\s+/i, '')
+    .trim();
   if (headerKey === expected || bearer === expected) return null;
 
   return NextResponse.json(
@@ -121,7 +142,10 @@ export async function signStorefrontCustomerToken(userId: string): Promise<strin
 }
 
 export async function getStorefrontCustomerId(req: NextRequest): Promise<string | null> {
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+  const token = req.headers
+    .get('authorization')
+    ?.replace(/^Bearer\s+/i, '')
+    .trim();
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, jwtKey, { algorithms: ['HS256'] });
@@ -131,4 +155,3 @@ export async function getStorefrontCustomerId(req: NextRequest): Promise<string 
     return null;
   }
 }
-

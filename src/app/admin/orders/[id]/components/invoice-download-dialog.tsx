@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from '@components/ui/dialog';
 import { Select } from '@components/ui/select';
-import { downloadOrderInvoicePdf, storeFor } from '@lib/invoice-pdf';
+import { downloadOrderInvoice, storeFor } from '@lib/invoice-image';
 import { type InvoiceStoreInput, invoiceStoreSchema } from '@lib/validators/management';
 
 /** Form values for one business: its saved invoice details (with RFC fallbacks). */
@@ -67,7 +67,7 @@ export function InvoiceDownloadDialog({
         <Form
           form={form}
           onFinish={async (values) => {
-            await downloadOrderInvoicePdf(order, {
+            await downloadOrderInvoice(order, {
               name: values.name,
               address: values.address || undefined,
               phone: values.phone || undefined,

@@ -86,6 +86,8 @@ export interface Order {
   gatewayPaymentMethod?: string | null;
   paidAt?: Date | null;
   platform: OrderPlatform;
+  /** Placed through /api/storefront by the external (Gadget Guardian) site. */
+  viaExternalStorefront?: boolean;
   status: OrderStatus;
   statusHistory: OrderStatusEvent[];
 
@@ -188,6 +190,7 @@ const orderSchema = new Schema<Order>(
     gatewayPaymentMethod: { type: String, trim: true, default: null },
     paidAt: { type: Date, default: null },
     platform: { type: String, enum: ORDER_PLATFORMS, default: 'website', index: true },
+    viaExternalStorefront: { type: Boolean, default: false },
     status: { type: String, enum: ORDER_STATUSES, default: 'pending', index: true },
     statusHistory: { type: [statusEventSchema], default: [] },
 

@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { cancelOrderByCustomer, getCustomerOrder } from '@/services/orders';
 import { AppError } from '@lib/errors';
 import {
-  getStorefrontBusiness,
   getStorefrontCustomerId,
+  getStorefrontOrderBusinesses,
   storefrontError,
   storefrontJson,
   storefrontOptionsResponse,
@@ -21,10 +21,7 @@ export function OPTIONS() {
   return storefrontOptionsResponse();
 }
 
-export async function POST(
-  req: NextRequest,
-  context: { params: Promise<{ id: string }> },
-) {
+export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const denied = verifyStorefrontKey(req);
   if (denied) return denied;
 
@@ -32,9 +29,9 @@ export async function POST(
     const userId = await getStorefrontCustomerId(req);
     if (!userId) throw new AppError('Unauthorized.', 401);
 
-    const business = await getStorefrontBusiness(req);
+    const businesses = await getStorefrontOrderBusinesses(req);
     const { id } = await context.params;
-    const order = await getCustomerOrder(userId, id, business);
+    const order = await getCustomerOrder(userId, id, businesses);
     if (!order) throw new AppError('Order not found.', 404);
 
     const rawBody: unknown = await req.json().catch(() => ({}));

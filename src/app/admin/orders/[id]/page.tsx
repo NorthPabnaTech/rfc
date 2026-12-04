@@ -114,7 +114,7 @@ export default async function AdminOrderPage({
           tone="success"
           className="mb-5"
           title="Order submitted successfully"
-          description={`Invoice ${order.invoiceNumber} is ready. You can download the PDF invoice or copy the customer tracking link above.`}
+          description={`Invoice ${order.invoiceNumber} is ready. You can download the invoice image or copy the customer tracking link above.`}
         />
       )}
 

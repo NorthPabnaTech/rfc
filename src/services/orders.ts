@@ -263,7 +263,11 @@ export async function quoteCart(
 /* ─── Creating orders ────────────────────────────────────────────────────── */
 
 type NewOrder = {
+  /** The business the order belongs to (its name, logo and invoice prefix). */
   business?: string;
+  /** The catalog it was priced from, when that differs from `business`. */
+  catalogBusiness?: string;
+  viaExternalStorefront?: boolean;
   lines: CartLineInput[];
   userId: string | null;
   customer: { name: string; phone: string; email?: string };
@@ -290,7 +294,7 @@ async function createOrder(
   const priced = await priceLines(input.lines, {
     includeDrafts: input.includeDrafts,
     includePrivate: input.includePrivate,
-    business,
+    business: input.catalogBusiness || business,
   });
   const problem = priced.find((l) => !l.available);
   if (problem) throw new AppError(`${problem.name}: ${problem.issue}`);
@@ -332,6 +336,7 @@ async function createOrder(
           supplierCost,
           paymentMethod: input.paymentMethod ?? 'cod',
           platform: input.platform,
+          viaExternalStorefront: input.viaExternalStorefront ?? false,
           status,
           statusHistory: [
             { status: 'pending' as const, at: now, by: input.createdBy ?? input.userId },
@@ -380,7 +385,15 @@ async function createOrder(
 }
 
 export async function placeWebsiteOrder(input: {
+  /** The storefront catalog the cart comes from. */
   business?: string;
+  /**
+   * The business the order is booked under, when another site sells this
+   * catalog under its own brand (e.g. Gadget Guardian selling RFC products).
+   */
+  orderBusiness?: string;
+  /** Placed through /api/storefront by the external site. */
+  viaExternalStorefront?: boolean;
   lines: CartLineInput[];
   userId: string | null;
   name: string;
@@ -403,7 +416,9 @@ export async function placeWebsiteOrder(input: {
   }
 
   const result = await createOrder({
-    business,
+    business: input.orderBusiness || business,
+    catalogBusiness: business,
+    viaExternalStorefront: input.viaExternalStorefront,
     lines: input.lines,
     userId: input.userId,
     customer: { name: input.name, phone: input.phone, email: input.email },
@@ -561,7 +576,7 @@ function withinReturnWindow(o: Order): boolean {
 
 export async function listCustomerOrders(
   userId: string,
-  business?: string,
+  business?: string | string[],
 ): Promise<OrderRowDTO[]> {
   await connectDB();
   const query: QueryFilter<Order> = { user: userId };
@@ -575,7 +590,7 @@ export async function listCustomerOrders(
 export async function getCustomerOrder(
   userId: string,
   id: string,
-  business?: string,
+  business?: string | string[],
 ): Promise<OrderDTO | null> {
   await connectDB();
   const filter: QueryFilter<Order> = /^[a-f\d]{24}$/i.test(id)
@@ -599,7 +614,7 @@ export async function getCustomerOrder(
 export async function trackOrder(
   orderNumber: string,
   phone: string,
-  business?: string,
+  business?: string | string[],
 ): Promise<OrderDTO | null> {
   await connectDB();
   const query: QueryFilter<Order> = { orderNumber, 'customer.phone': phone };

@@ -5,6 +5,7 @@ import { enforceRateLimit, requestIp } from '@/services/rate-limit';
 import {
   getStorefrontBusiness,
   getStorefrontCustomerId,
+  getStorefrontOrderBusiness,
   storefrontError,
   storefrontJson,
   storefrontOptionsResponse,
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
 
     const { id, orderNumber, paymentToken } = await placeWebsiteOrder({
       business,
+      orderBusiness: await getStorefrontOrderBusiness(business),
+      viaExternalStorefront: true,
       lines: data.items,
       userId,
       name: data.fullName,

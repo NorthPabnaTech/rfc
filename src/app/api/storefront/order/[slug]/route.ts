@@ -12,6 +12,7 @@ import { AppError } from '@lib/errors';
 import {
   getStorefrontBusiness,
   getStorefrontCustomerId,
+  getStorefrontOrderBusiness,
   storefrontError,
   storefrontJson,
   storefrontOptionsResponse,
@@ -33,10 +34,7 @@ export function OPTIONS() {
   return storefrontOptionsResponse();
 }
 
-export async function GET(
-  req: NextRequest,
-  context: { params: Promise<{ slug: string }> },
-) {
+export async function GET(req: NextRequest, context: { params: Promise<{ slug: string }> }) {
   const denied = verifyStorefrontKey(req);
   if (denied) return denied;
 
@@ -57,7 +55,10 @@ export async function GET(
       (c) => c.scope === 'all' || c.productIds.includes(product.id),
     );
 
-    const whatsappNumber = (settings.social.whatsapp || settings.supportPhone).replace(/[^\d]/g, '');
+    const whatsappNumber = (settings.social.whatsapp || settings.supportPhone).replace(
+      /[^\d]/g,
+      '',
+    );
     const whatsappUrl =
       settings.whatsappEnabled && settings.whatsappProductEnabled && whatsappNumber
         ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(`Hi, I want to order: ${product.name}`)}`
@@ -80,10 +81,7 @@ export async function GET(
   }
 }
 
-export async function POST(
-  req: NextRequest,
-  context: { params: Promise<{ slug: string }> },
-) {
+export async function POST(req: NextRequest, context: { params: Promise<{ slug: string }> }) {
   const denied = verifyStorefrontKey(req);
   if (denied) return denied;
 
@@ -100,6 +98,8 @@ export async function POST(
 
     const { id, orderNumber, paymentToken } = await placeWebsiteOrder({
       business,
+      orderBusiness: await getStorefrontOrderBusiness(business),
+      viaExternalStorefront: true,
       lines: [
         {
           productId: product.id,

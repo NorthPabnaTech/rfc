@@ -207,6 +207,13 @@ export const PRODUCT_VISIBILITY_LABELS: Record<ProductVisibility, string> = {
 };
 
 export const DEFAULT_BUSINESS_SLUG = 'rfc_gadget';
+/**
+ * The Gadget Guardian site sells the RFC catalog through /api/storefront under
+ * its own brand. Its orders are booked under this business (name, logo,
+ * invoice prefix) and flagged `viaExternalStorefront`. Decided here, so the
+ * Gadget Guardian site never needs a change.
+ */
+export const EXTERNAL_STOREFRONT_BUSINESS_SLUG = 'gadget_guardian';
 
 export const STOCK_MOVEMENT_TYPES = [
   'stock_in',
