@@ -59,6 +59,7 @@ export async function listBusinesses(
       { $group: { _id: '$business', n: { $sum: 1 } } },
     ]),
     OrderModel.aggregate<{ _id: string | null; n: number }>([
+      { $match: { status: { $ne: 'archived' } } },
       { $group: { _id: '$business', n: { $sum: 1 } } },
     ]),
   ]);

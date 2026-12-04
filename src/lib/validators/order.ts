@@ -79,6 +79,11 @@ export const returnItemInputSchema = z.object({
   restock: z.boolean().default(true),
 });
 
+export const archiveOrderSchema = z.object({
+  orderId: objectId,
+  note: optionalText(500),
+});
+
 export const updateOrderStatusSchema = z.object({
   orderId: objectId,
   status: z.enum(ORDER_STATUSES),

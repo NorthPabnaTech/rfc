@@ -196,7 +196,7 @@ export async function deductOrderStock(
 export async function restoreOrderStock(
   order: Pick<Order, '_id' | 'orderNumber' | 'business'>,
   items: { productId: string; quantity: number }[],
-  type: Extract<StockMovementType, 'order_cancel' | 'order_return'>,
+  type: Extract<StockMovementType, 'order_cancel' | 'order_return' | 'order_archive'>,
   performedBy: string | null,
   session?: ClientSession,
 ): Promise<void> {

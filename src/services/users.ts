@@ -374,7 +374,7 @@ export async function listCustomers(f: {
   ]);
   const customerOrders = await OrderModel.find({
     user: { $in: docs.map((d) => d._id) },
-    status: { $nin: ['cancelled'] },
+    status: { $nin: ['cancelled', 'archived'] },
   })
     .select('user status total shippingFee supplierCost refundedAmount returnedItems')
     .lean();

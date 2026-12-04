@@ -153,7 +153,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             {order.paymentMethod === 'paymently' &&
               order.paymentStatus === 'unpaid' &&
               order.status !== 'cancelled' &&
-              order.status !== 'returned' && <PayNowButton orderId={order.id} />}
+              order.status !== 'returned' &&
+              order.status !== 'archived' && <PayNowButton orderId={order.id} />}
           </section>
           <section className="border-line rounded-3xl border bg-white p-6">
             <h3 className="text-ink mb-3 font-semibold">Delivery address</h3>

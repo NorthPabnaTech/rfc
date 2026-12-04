@@ -21,6 +21,7 @@ import type { CartQuote, CartQuoteLine, OrderDTO, OrderRowDTO, Paginated } from 
 import {
   ADMIN_ORDER_TRANSITIONS,
   ADMIN_PAGE_SIZE,
+  ARCHIVABLE_ORDER_STATUSES,
   CUSTOMER_CANCELLABLE_STATUSES,
   DEFAULT_BUSINESS_SLUG,
   ORDER_STATUS_LABELS,
@@ -490,7 +491,8 @@ export async function listAdminOrders(f: AdminOrderFilters): Promise<Paginated<O
     const rx = new RegExp(escapeRegex(f.q.trim().slice(0, 80)), 'i');
     query.$or = [{ orderNumber: rx }, { 'customer.name': rx }, { 'customer.phone': rx }];
   }
-  if (f.status) query.status = f.status;
+  // Archived (test) orders only show when that status is picked explicitly.
+  query.status = f.status ?? { $ne: 'archived' };
   if (f.platform) query.platform = f.platform;
   else if (f.excludeReseller) query.platform = { $ne: 'reseller' } as unknown as OrderPlatform;
   if (f.business && f.business !== 'all') {
@@ -533,7 +535,7 @@ export async function countOrdersByStatus(
         ? { platform: { $ne: 'reseller' } }
         : null;
   const rows = await OrderModel.aggregate<{ _id: string; n: number }>([
-    ...(match ? [{ $match: match }] : []),
+    { $match: { ...match, status: { $ne: 'archived' } } },
     { $group: { _id: '$status', n: { $sum: 1 } } },
   ]);
   return Object.fromEntries(rows.map((r) => [r._id, r.n]));
@@ -827,6 +829,68 @@ export async function updateOrderStatus(
   });
 
   await notifyCustomerOrderStatus(updatedOrder, next);
+}
+
+/**
+ * Archives a test order. It works like a cancel (stock that is still out goes
+ * back, sold counts drop, and the amount leaves sales, dashboard and
+ * analytics), but it is kept apart from real cancellations and is final: an
+ * archived order's status can't change again. No customer notification.
+ */
+export async function archiveOrder(orderId: string, by: string, note?: string): Promise<void> {
+  await connectDB();
+  await withTransaction(async (session) => {
+    const order = await OrderModel.findById(orderId).session(session ?? null);
+    if (!order) throw new AppError('Order not found.', 404);
+    if (order.platform === 'reseller' || order.reseller) {
+      throw new AppError("Reseller orders can't be archived.");
+    }
+    if (!ARCHIVABLE_ORDER_STATUSES.includes(order.status)) {
+      throw new AppError('This order is already archived.');
+    }
+
+    const prevStatus = order.status;
+    const now = new Date();
+    order.status = 'archived';
+    order.archivedAt = now;
+    order.statusHistory.push({
+      status: 'archived',
+      note: note || 'Archived as a test order',
+      at: now,
+      by: by as never,
+    });
+
+    if (order.stockDeducted && !order.stockRestored) {
+      // Units already restocked by a partial return must not come back twice.
+      const restocked = new Map<string, number>();
+      for (const ri of order.returnedItems ?? []) {
+        if (!ri.restocked) continue;
+        const k = String(ri.orderItemId);
+        restocked.set(k, (restocked.get(k) ?? 0) + ri.quantity);
+      }
+      await restoreOrderStock(
+        order,
+        order.items.map((i) => ({
+          productId: String(i.product),
+          quantity: i.quantity - (restocked.get(String(i._id)) ?? 0),
+        })),
+        'order_archive',
+        by,
+        session,
+      );
+      order.stockRestored = true;
+    }
+    if (prevStatus !== 'cancelled' && prevStatus !== 'returned') {
+      await ProductModel.bulkWrite(
+        order.items.map((i) => ({
+          updateOne: { filter: { _id: i.product }, update: { $inc: { soldCount: -i.quantity } } },
+        })),
+        { session },
+      );
+    }
+
+    await order.save({ session });
+  });
 }
 
 export async function updateOrderMeta(

@@ -114,6 +114,8 @@ export async function getAnalysisDashboard(opts: {
   const bFilter = businessMatch(business);
 
   const orderQuery: QueryFilter<Order> = {
+    // Archived test orders never count, not even as cancellations.
+    status: { $ne: 'archived' },
     ...(isAllTime ? {} : { createdAt: { $gte: resolved.fromDate, $lte: resolved.toDate } }),
     ...(bFilter ? { business: bFilter } : {}),
   };

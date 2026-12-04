@@ -24,6 +24,7 @@ const ORDER_TONE: Record<OrderStatus, Tone> = {
   completed: 'ok',
   cancelled: 'danger',
   returned: 'neutral',
+  archived: 'neutral',
 };
 
 const RETURN_TONE: Record<ReturnStatus, Tone> = {
@@ -52,11 +53,12 @@ const STEP_ICON: Record<OrderStatus, IconRegistryKey> = {
   completed: 'badgeCheck',
   cancelled: 'cancelCircle',
   returned: 'refresh',
+  archived: 'archive',
 };
 
 /** Horizontal progress tracker along the happy-path status flow. */
 export function OrderProgress({ order }: { order: Pick<OrderDTO, 'status' | 'statusHistory'> }) {
-  if (order.status === 'cancelled' || order.status === 'returned') {
+  if (order.status === 'cancelled' || order.status === 'returned' || order.status === 'archived') {
     const event = [...order.statusHistory].reverse().find((e) => e.status === order.status);
     return (
       <div className="flex items-center gap-3 rounded-2xl bg-[var(--status-danger-bg)] px-5 py-4 text-[var(--status-danger-fg)]">

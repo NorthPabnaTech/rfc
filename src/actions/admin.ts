@@ -35,6 +35,7 @@ import {
   syncCloudinaryMedia,
 } from '@/services/media';
 import {
+  archiveOrder,
   createManualOrder,
   updateOrderMeta,
   updateOrderShippingAddress,
@@ -72,6 +73,7 @@ import {
 } from '@lib/validators/management';
 import {
   answerSchema,
+  archiveOrderSchema,
   manualOrderSchema,
   updateOrderAddressSchema,
   updateOrderMetaSchema,
@@ -267,6 +269,17 @@ export async function createManualOrderAction(
     revalidatePath('/admin', 'layout');
     return result;
   }, 'Order created');
+}
+
+export async function archiveOrderAction(input: unknown): Promise<ActionResult> {
+  return runAction(async () => {
+    const admin = await requireAdmin();
+    const { orderId, note } = archiveOrderSchema.parse(input);
+    await archiveOrder(orderId, admin.id, note);
+    revalidatePath('/admin', 'layout');
+    revalidatePath('/account/orders', 'layout');
+    return undefined;
+  }, 'Order archived');
 }
 
 export async function updateOrderStatusAction(input: unknown): Promise<ActionResult> {

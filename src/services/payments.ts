@@ -39,8 +39,8 @@ export async function createPaymentlySessionForOrder(input: {
   if (order.paymentStatus === 'refunded') {
     throw new AppError('Refunded orders cannot be paid again.', 400);
   }
-  if (order.status === 'cancelled' || order.status === 'returned') {
-    throw new AppError('Cancelled or returned orders cannot be paid.', 400);
+  if (order.status === 'cancelled' || order.status === 'returned' || order.status === 'archived') {
+    throw new AppError('Cancelled, returned or archived orders cannot be paid.', 400);
   }
   if (order.total <= 0) {
     throw new AppError('Invalid order amount.', 400);

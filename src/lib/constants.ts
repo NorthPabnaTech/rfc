@@ -15,6 +15,7 @@ export const ORDER_STATUSES = [
   'completed',
   'cancelled',
   'returned',
+  'archived',
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
@@ -27,6 +28,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   completed: 'Completed',
   cancelled: 'Cancelled',
   returned: 'Returned',
+  archived: 'Archived',
 };
 
 /** The happy-path flow, in order. Used for the tracking timeline. */
@@ -52,6 +54,7 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   completed: [],
   cancelled: [],
   returned: [],
+  archived: [],
 };
 
 /**
@@ -68,7 +71,18 @@ export const ADMIN_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   completed: ['returned'],
   cancelled: [],
   returned: [],
+  archived: [],
 };
+
+/**
+ * Admins archive test orders from the order page. Archiving works like a
+ * cancel (stock goes back, the amount leaves sales and analytics) but is kept
+ * apart from real cancellations, and an archived order is final. Reseller
+ * orders can't be archived (their wallet is settled separately).
+ */
+export const ARCHIVABLE_ORDER_STATUSES: OrderStatus[] = ORDER_STATUSES.filter(
+  (s) => s !== 'archived',
+);
 
 /** Customers may cancel only before the order is confirmed. */
 export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ['pending'];
@@ -200,6 +214,7 @@ export const STOCK_MOVEMENT_TYPES = [
   'order_out',
   'order_cancel',
   'order_return',
+  'order_archive',
 ] as const;
 export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
 export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
@@ -208,6 +223,7 @@ export const STOCK_MOVEMENT_LABELS: Record<StockMovementType, string> = {
   order_out: 'Order Placed',
   order_cancel: 'Order Cancelled',
   order_return: 'Order Returned',
+  order_archive: 'Order Archived',
 };
 
 export const STOCK_ADJUSTMENT_REASONS = [

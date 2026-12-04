@@ -80,10 +80,11 @@ export async function getDashboardData(days = 30): Promise<DashboardData> {
       { status: { $in: REALIZED_STATUSES } },
       'platform total shippingFee supplierCost refundedAmount returnedItems resellerSummary',
     ).lean(),
-    OrderModel.countDocuments(),
+    OrderModel.countDocuments({ status: { $ne: 'archived' } }),
     ProductModel.countDocuments(),
     UserModel.countDocuments({ role: 'customer' }),
     OrderModel.aggregate<{ _id: string; n: number }>([
+      { $match: { status: { $ne: 'archived' } } },
       { $group: { _id: '$status', n: { $sum: 1 } } },
     ]),
     OrderModel.aggregate<{ _id: string; revenue: number; orders: number }>([

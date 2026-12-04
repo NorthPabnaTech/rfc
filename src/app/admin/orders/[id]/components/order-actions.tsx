@@ -38,6 +38,7 @@ const AUTO_HIDE_STATUSES: ReadonlySet<OrderStatus> = new Set([
   'completed',
   'cancelled',
   'returned',
+  'archived',
 ]);
 
 function getStatusEnteredAt(order: OrderDTO): number | null {

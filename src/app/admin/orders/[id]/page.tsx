@@ -25,6 +25,7 @@ import { param, type SearchParams } from '@lib/search-params';
 import { formatStoreDateTime } from '@lib/utils';
 import { objectId } from '@lib/validators/common';
 
+import { ArchiveOrderButton } from './components/archive-order-button';
 import { DeliveryAddressCard } from './components/delivery-address-card';
 import { OrderActions } from './components/order-actions';
 import { OrderToolbar } from './components/order-toolbar';
@@ -98,6 +99,9 @@ export default async function AdminOrderPage({
         backLabel={order.platform === 'reseller' ? 'Reseller Orders' : 'Orders'}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
+            {order.status !== 'archived' && order.platform !== 'reseller' && (
+              <ArchiveOrderButton orderId={order.id} />
+            )}
             <OrderToolbar order={order} business={business} />
             <OrderStatusBadge status={order.status} />
           </div>

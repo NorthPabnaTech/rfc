@@ -100,6 +100,8 @@ export interface Order {
   deliveredAt?: Date;
   cancelledAt?: Date;
   returnedAt?: Date;
+  /** Set when an admin archives a test order (works like a cancel, but final). */
+  archivedAt?: Date;
   stockDeducted: boolean;
   stockRestored: boolean;
   refundedAmount: number;
@@ -199,6 +201,7 @@ const orderSchema = new Schema<Order>(
     deliveredAt: Date,
     cancelledAt: Date,
     returnedAt: Date,
+    archivedAt: Date,
     stockDeducted: { type: Boolean, default: false },
     stockRestored: { type: Boolean, default: false },
     refundedAmount: { type: Number, min: 0, default: 0 },

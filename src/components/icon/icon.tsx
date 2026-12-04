@@ -1,5 +1,7 @@
 import {
   Alert02Icon,
+  Archive02Icon,
+  ArchiveRestoreIcon,
   ArrowDown01Icon,
   ArrowLeft01Icon,
   ArrowLeftDoubleIcon,
@@ -210,6 +212,8 @@ const REGISTRY = {
   sparkles: SparklesIcon,
   folder: FolderLibraryIcon,
   alert: Alert02Icon,
+  archive: Archive02Icon,
+  archiveRestore: ArchiveRestoreIcon,
   info: InformationCircleIcon,
   checkCircle: CheckmarkCircle01Icon,
   help: HelpCircleIcon,
