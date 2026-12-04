@@ -356,6 +356,10 @@ export const BusinessKoroAdapter: SupplierAdapter = {
     };
 
     if (payload.variantId) body.variantId = payload.variantId;
+    // Business Koro rejects coloured products without the colour by name
+    // ("Please select a color…"), even when the variant id is sent.
+    if (payload.color) body.color = payload.color;
+    if (payload.size) body.size = payload.size;
     if (payload.quantity > 1) body.quantity = payload.quantity;
     if (payload.customerNote?.trim()) body.customerNote = payload.customerNote.trim();
     if (payload.deliveryChargePaidByCustomer && payload.deliveryChargePaidUpfront) {

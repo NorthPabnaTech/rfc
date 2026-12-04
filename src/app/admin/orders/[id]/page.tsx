@@ -12,7 +12,7 @@ import {
   ReturnStatusBadge,
 } from '@/features/orders/order-ui';
 import { Taka } from '@/features/products/price';
-import { getBusinessBySlug } from '@/services/businesses';
+import { getBusinessBySlug, listBusinesses } from '@/services/businesses';
 import { getAdminOrder } from '@/services/orders';
 import {
   computeDiscountedItemPrices,
@@ -64,8 +64,9 @@ export default async function AdminOrderPage({
       (so.deliveryChargePaidByCustomer ? 0 : so.deliveryCharge);
     return { ...so, sellingPrice, expectedProfit };
   });
-  const [business, productDocs] = await Promise.all([
+  const [business, businesses, productDocs] = await Promise.all([
     getBusinessBySlug(order.business),
+    listBusinesses({ activeOnly: true }),
     supplierOrders.length
       ? ProductModel.find(
           { _id: { $in: supplierOrders.map((s) => s.productId) } },
@@ -102,7 +103,7 @@ export default async function AdminOrderPage({
             {order.status !== 'archived' && order.platform !== 'reseller' && (
               <ArchiveOrderButton orderId={order.id} />
             )}
-            <OrderToolbar order={order} business={business} />
+            <OrderToolbar order={order} business={business} businesses={businesses} />
             <OrderStatusBadge status={order.status} />
           </div>
         }

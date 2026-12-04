@@ -24,6 +24,17 @@ export const businessSchema = z.object({
 export type BusinessInput = z.input<typeof businessSchema>;
 export type BusinessOutput = z.output<typeof businessSchema>;
 
+/** One-off store details printed on a single invoice download (not saved). */
+export const invoiceStoreSchema = z.object({
+  business: z.string(),
+  name: requiredText('Business name', 80),
+  address: optionalText(300),
+  phone: optionalText(30),
+  // May also be the built-in RFC mark, a same-site path like /brand/….
+  logo: imageAsset.extend({ url: z.string().trim().min(1) }).nullable().optional(),
+});
+export type InvoiceStoreInput = z.input<typeof invoiceStoreSchema>;
+
 export const stockAdjustmentSchema = z.object({
   productId: objectId,
   type: z.enum(['stock_in', 'stock_out']),

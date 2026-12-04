@@ -339,6 +339,8 @@ export async function confirmAndSendSupplierOrder(
     // Variant validation if product has variants
     const variantId = input.externalVariantId?.trim() || locked.externalVariantId;
     let variantLabel = locked.variantLabel;
+    let variantColor: string | undefined;
+    let variantSize: string | undefined;
     if (product.supplierVariants && product.supplierVariants.length > 0) {
       if (!variantId) {
         throw new AppError('Please select a supplier product variant before sending.', 400);
@@ -351,6 +353,8 @@ export async function confirmAndSendSupplierOrder(
         throw new AppError('Selected supplier variant is currently out of stock.', 400);
       }
       variantLabel = [chosen.color, chosen.size].filter(Boolean).join(' / ') || variantId;
+      variantColor = chosen.color?.trim() || undefined;
+      variantSize = chosen.size?.trim() || undefined;
     }
 
     // Pricing & profitability validation
@@ -399,6 +403,8 @@ export async function confirmAndSendSupplierOrder(
     const result = await adapter.submitOrder(supplier, {
       productId: locked.externalProductId,
       variantId,
+      color: variantColor,
+      size: variantSize,
       quantity: locked.quantity,
       customerName: locked.customer.name,
       customerPhone: normalizedPhone,

@@ -8,7 +8,8 @@ import {
 } from '@lib/constants';
 import { formatNumber, formatStoreDate } from '@lib/utils';
 
-type StoreIdentity = Pick<BusinessDTO, 'name' | 'address' | 'phone'> & {
+/** The store printed in an invoice header. */
+export type StoreIdentity = Pick<BusinessDTO, 'name' | 'address' | 'phone'> & {
   logoUrl?: string;
 };
 
@@ -25,7 +26,7 @@ const DEFAULT_STORE: StoreIdentity = {
  * Gadget Guardian…), with its name, logo, address and phone. RFC Gadget falls
  * back to its built-in details and mark for anything not filled in.
  */
-function storeFor(business?: BusinessDTO | null): StoreIdentity {
+export function storeFor(business?: BusinessDTO | null): StoreIdentity {
   if (!business) return DEFAULT_STORE;
   const isRfc = business.slug === DEFAULT_BUSINESS_SLUG;
   return {
@@ -175,9 +176,11 @@ function wrapSmartText(
  */
 export async function downloadOrderInvoicePdf(
   order: OrderDTO,
-  business?: BusinessDTO | null,
+  /** The order's business, or explicit store details edited before download. */
+  store?: BusinessDTO | StoreIdentity | null,
 ): Promise<void> {
-  const biz = storeFor(business);
+  const biz: StoreIdentity =
+    store && 'slug' in store ? storeFor(store) : { ...DEFAULT_STORE, ...(store ?? {}) };
 
   const logo = biz.logoUrl ? await loadLogoPng(biz.logoUrl) : null;
 

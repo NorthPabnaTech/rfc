@@ -5,6 +5,9 @@ import type { SupplierOrderStatus, SupplierProvider } from '@lib/constants';
 export type SupplierOrderSubmitPayload = {
   productId: string;
   variantId?: string;
+  /** The chosen variant's colour / size by name — some suppliers require these. */
+  color?: string;
+  size?: string;
   quantity: number;
   customerName: string;
   customerPhone: string;
