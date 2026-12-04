@@ -20,7 +20,11 @@ import {
 } from '@/services/supplier-orders';
 import { Callout, PageHeader } from '@components/shared';
 import { requireAdminPage } from '@lib/auth/current-user';
-import { ORDER_PLATFORM_LABELS, PAYMENT_METHOD_LABELS } from '@lib/constants';
+import {
+  ARCHIVABLE_ORDER_STATUSES,
+  ORDER_PLATFORM_LABELS,
+  PAYMENT_METHOD_LABELS,
+} from '@lib/constants';
 import { param, type SearchParams } from '@lib/search-params';
 import { formatStoreDateTime } from '@lib/utils';
 import { objectId } from '@lib/validators/common';
@@ -100,7 +104,7 @@ export default async function AdminOrderPage({
         backLabel={order.platform === 'reseller' ? 'Reseller Orders' : 'Orders'}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
-            {order.status !== 'archived' && order.platform !== 'reseller' && (
+            {ARCHIVABLE_ORDER_STATUSES.includes(order.status) && order.platform !== 'reseller' && (
               <ArchiveOrderButton orderId={order.id} />
             )}
             <OrderToolbar order={order} business={business} businesses={businesses} />

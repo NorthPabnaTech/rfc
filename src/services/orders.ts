@@ -861,7 +861,11 @@ export async function archiveOrder(orderId: string, by: string, note?: string): 
       throw new AppError("Reseller orders can't be archived.");
     }
     if (!ARCHIVABLE_ORDER_STATUSES.includes(order.status)) {
-      throw new AppError('This order is already archived.');
+      throw new AppError(
+        order.status === 'archived'
+          ? 'This order is already archived.'
+          : `${ORDER_STATUS_LABELS[order.status]} orders can't be archived.`,
+      );
     }
 
     const prevStatus = order.status;

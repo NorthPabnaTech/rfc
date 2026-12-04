@@ -65,8 +65,9 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 export const ADMIN_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending: ['confirmed', 'processing', 'shipped', 'delivered', 'cancelled'],
   confirmed: ['processing', 'shipped', 'delivered', 'cancelled'],
-  processing: ['shipped', 'delivered'],
-  shipped: ['delivered', 'returned'],
+  // Admins can cancel any order until it is delivered.
+  processing: ['shipped', 'delivered', 'cancelled'],
+  shipped: ['delivered', 'returned', 'cancelled'],
   delivered: ['returned'],
   completed: ['returned'],
   cancelled: [],
@@ -77,12 +78,12 @@ export const ADMIN_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 /**
  * Admins archive test orders from the order page. Archiving works like a
  * cancel (stock goes back, the amount leaves sales and analytics) but is kept
- * apart from real cancellations, and an archived order is final. Reseller
- * orders can't be archived (their wallet is settled separately).
+ * apart from real cancellations, and an archived order is final. Only orders
+ * that haven't gone past Confirmed (or were cancelled) can be archived; from
+ * Processing on, the order is real work. Reseller orders can't be archived
+ * (their wallet is settled separately).
  */
-export const ARCHIVABLE_ORDER_STATUSES: OrderStatus[] = ORDER_STATUSES.filter(
-  (s) => s !== 'archived',
-);
+export const ARCHIVABLE_ORDER_STATUSES: OrderStatus[] = ['pending', 'confirmed', 'cancelled'];
 
 /** Customers may cancel only before the order is confirmed. */
 export const CUSTOMER_CANCELLABLE_STATUSES: OrderStatus[] = ['pending'];
