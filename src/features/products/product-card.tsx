@@ -139,9 +139,20 @@ export function ProductGrid({
   );
 }
 
-export function ProductGridSkeleton({ count = 10 }: { count?: number }) {
+export function ProductGridSkeleton({
+  count = 10,
+  className,
+}: {
+  count?: number;
+  className?: string;
+}) {
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+    <div
+      className={cn(
+        'grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5',
+        className,
+      )}
+    >
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="border-line overflow-hidden rounded-xl border bg-white">
           <div className="skeleton aspect-square rounded-none" />

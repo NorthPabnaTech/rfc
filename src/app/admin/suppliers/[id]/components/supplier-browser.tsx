@@ -349,7 +349,7 @@ export function SupplierBrowser({
             <span className="text-subtle">
               Page {page} of {totalPages}
             </span>
-            <div className="flex gap-2">
+            <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1">
               <Button
                 type="button"
                 size="sm"
@@ -357,8 +357,29 @@ export function SupplierBrowser({
                 disabled={page <= 1 || loading}
                 onClick={() => void loadCatalog(page - 1, search)}
               >
-                Previous
+                <Icon name="chevLeft" size={14} />
+                <span className="hidden sm:inline">Previous</span>
               </Button>
+              {pageWindow(page, totalPages).map((p, i) =>
+                p === '…' ? (
+                  <span key={`gap-${i}`} aria-hidden className="text-subtle px-1.5">
+                    …
+                  </span>
+                ) : (
+                  <Button
+                    key={p}
+                    type="button"
+                    size="sm"
+                    variant={p === page ? 'primary' : 'ghost'}
+                    aria-current={p === page ? 'page' : undefined}
+                    disabled={loading}
+                    onClick={() => p !== page && void loadCatalog(p, search)}
+                    className="min-w-9 px-2.5"
+                  >
+                    {p}
+                  </Button>
+                ),
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -366,12 +387,23 @@ export function SupplierBrowser({
                 disabled={page >= totalPages || loading}
                 onClick={() => void loadCatalog(page + 1, search)}
               >
-                Next
+                <span className="hidden sm:inline">Next</span>
+                <Icon name="chevRight" size={14} />
               </Button>
-            </div>
+            </nav>
           </div>
         )}
       </div>
     </div>
   );
+}
+
+/** Page numbers to show: first, last, current ±1, with `…` for gaps. */
+function pageWindow(page: number, pageCount: number): (number | '…')[] {
+  const out: (number | '…')[] = [];
+  for (let p = 1; p <= pageCount; p++) {
+    if (p === 1 || p === pageCount || Math.abs(p - page) <= 1) out.push(p);
+    else if (out[out.length - 1] !== '…') out.push('…');
+  }
+  return out;
 }

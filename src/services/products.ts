@@ -169,7 +169,8 @@ export async function searchProducts(filters: ProductFilters): Promise<Paginated
 
   const [docs, total] = await Promise.all([
     ProductModel.find(query, CARD_FIELDS)
-      .sort(SORTS[filters.sort ?? 'newest'])
+      // `_id` tiebreaker keeps skip/limit pages stable for infinite scroll.
+      .sort({ ...SORTS[filters.sort ?? 'newest'], _id: -1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .populate('category', 'name slug')
@@ -209,6 +210,49 @@ export async function listProductCards(
     .populate('category', 'name slug')
     .lean();
   return docs.map((d) => toProductCard(d as never));
+}
+
+/**
+ * All public (non-combo) products, newest first, with out-of-stock items
+ * moved to the end — the homepage "New arrivals" infinite list. The list is
+ * two segments (available, then sold out) paged as one continuous sequence.
+ */
+export async function listNewArrivals(
+  page = 1,
+  pageSize = PAGE_SIZE,
+  business = DEFAULT_BUSINESS_SLUG,
+): Promise<Paginated<ProductCardDTO>> {
+  await connectDB();
+  const base: QueryFilter<Product> = { ...publicProductFilter(business), ...SINGLES };
+  const availableQ: QueryFilter<Product> = { ...base, stockStatus: { $ne: 'out_of_stock' } };
+  const soldOutQ: QueryFilter<Product> = { ...base, stockStatus: 'out_of_stock' };
+  const [availableCount, soldOutCount] = await Promise.all([
+    ProductModel.countDocuments(availableQ),
+    ProductModel.countDocuments(soldOutQ),
+  ]);
+
+  const find = (query: QueryFilter<Product>, skip: number, limit: number) =>
+    limit <= 0
+      ? Promise.resolve([])
+      : ProductModel.find(query, CARD_FIELDS)
+          .sort({ createdAt: -1, _id: -1 })
+          .skip(skip)
+          .limit(limit)
+          .populate('category', 'name slug')
+          .lean();
+
+  const start = (Math.max(1, page) - 1) * pageSize;
+  const fromAvailable = Math.max(0, Math.min(pageSize, availableCount - start));
+  const [available, soldOut] = await Promise.all([
+    find(availableQ, start, fromAvailable),
+    find(soldOutQ, Math.max(0, start - availableCount), pageSize - fromAvailable),
+  ]);
+  return paginate(
+    [...available, ...soldOut].map((d) => toProductCard(d as never)),
+    availableCount + soldOutCount,
+    page,
+    pageSize,
+  );
 }
 
 export async function getProductBySlug(

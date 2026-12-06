@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
-import { ProductGrid } from '@/features/products/product-card';
+import { loadProductsPageAction } from '@/actions/catalog';
+import { InfiniteProductGrid } from '@/features/products/infinite-product-grid';
 import { getCategoryTree, listTags } from '@/services/catalog';
 import { searchProducts } from '@/services/products';
-import { Pager } from '@components/common/pager';
 import { Icon } from '@components/icon/icon';
-import { parseProductFilters, type SearchParams, withParams } from '@lib/search-params';
+import { parseProductFilters, type SearchParams } from '@lib/search-params';
 
 import { ProductFilters } from './components/product-filters';
 import { SortSelect } from './components/sort-select';
@@ -34,7 +34,15 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function ProductsPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const filters = parseProductFilters(sp);
+  // Infinite scroll always starts at page 1 (old `?page=` links are ignored);
+  // the grid loads later pages with the same filters through a server action.
+  const { page: _ignoredPage, ...listParams } = sp;
+  const listKey = new URLSearchParams(
+    Object.entries(listParams).flatMap(([k, v]) =>
+      v == null ? [] : (Array.isArray(v) ? v : [v]).map((x) => [k, x]),
+    ),
+  ).toString();
+  const filters = { ...parseProductFilters(listParams), page: 1 };
   const [result, categories, tags] = await Promise.all([
     searchProducts(filters),
     getCategoryTree(),
@@ -89,15 +97,13 @@ export default async function ProductsPage({ searchParams }: Props) {
         </div>
         <div>
           {result.items.length > 0 ? (
-            <>
-              <ProductGrid products={result.items} className="lg:grid-cols-3 xl:grid-cols-4" />
-              <Pager
-                className="mt-14"
-                page={result.page}
-                pageCount={result.pageCount}
-                hrefFor={(page) => withParams('/products', sp, { page })}
-              />
-            </>
+            <InfiniteProductGrid
+              key={listKey}
+              initial={result}
+              loadPage={loadProductsPageAction.bind(null, listParams)}
+              className="lg:grid-cols-3 xl:grid-cols-4"
+              skeletonCount={4}
+            />
           ) : (
             <div className="bg-cream flex flex-col items-center rounded-3xl px-6 py-20 text-center">
               <span className="bg-panel text-accent grid size-16 place-items-center rounded-full">

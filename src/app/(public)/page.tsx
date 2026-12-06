@@ -1,10 +1,12 @@
+import { loadNewArrivalsPageAction } from '@/actions/catalog';
+import { InfiniteProductGrid } from '@/features/products/infinite-product-grid';
 import { ProductGrid } from '@/features/products/product-card';
 import { BannerCard } from '@/features/promotions/banner-card';
 import { getActiveBanners } from '@/services/banners';
 import { getActiveCampaigns } from '@/services/campaigns';
 import { getCategoryTree } from '@/services/catalog';
 import { listFeaturedReviews } from '@/services/engagement';
-import { listProductCards } from '@/services/products';
+import { listNewArrivals, listProductCards } from '@/services/products';
 import type { BannerDTO, ProductCardDTO } from '@/types';
 import type { IconRegistryKey } from '@components/icon/icon';
 
@@ -14,27 +16,28 @@ import { HeroBanners } from './components/home/hero-banners';
 import { ReviewsSection } from './components/home/reviews-section';
 import { SectionHeading } from './components/home/section-heading';
 import { ServiceStrip } from './components/home/service-strip';
+import { OfferModal } from './components/offer-modal';
 
 /**
  * Homepage, in standard storefront order:
- * hero banners → services → categories → featured → new arrivals →
- * discounts → combos → special offer banner → popular → reviews.
+ * hero banners → services → categories → featured → combos → special offer
+ * banner → popular → reviews → new arrivals (all products, out-of-stock last,
+ * infinite scroll — kept last so it never blocks the sections above).
  */
 export default async function HomePage() {
-  const [banners, campaigns, categories, featured, fresh, deals, combos, popular, reviews] =
+  const [banners, campaigns, categories, featured, fresh, combos, popular, reviews] =
     await Promise.all([
       getActiveBanners(),
       getActiveCampaigns(),
       getCategoryTree(),
       listProductCards('featured', 10),
-      listProductCards('new', 10),
-      listProductCards('deals', 10),
+      listNewArrivals(1),
       listProductCards('combos', 5),
       listProductCards('bestsellers', 10),
       listFeaturedReviews(6),
     ],
   );
-  const isEmpty = !featured.length && !fresh.length;
+  const isEmpty = !featured.length && !fresh.items.length;
 
   return (
     <div className="bg-surface pb-12 sm:pb-16">
@@ -50,20 +53,6 @@ export default async function HomePage() {
         href="/products"
         products={featured}
         priority
-      />
-      <ProductSection
-        title="New arrivals"
-        subtitle="Fresh products just added"
-        icon="clock"
-        href="/products?sort=newest"
-        products={fresh}
-      />
-      <ProductSection
-        title="Hot deals"
-        subtitle="Big discounts on top picks"
-        icon="discount"
-        href="/products?onSale=1"
-        products={deals}
       />
       <ProductSection
         title="Combo offers"
@@ -84,6 +73,22 @@ export default async function HomePage() {
       />
 
       <ReviewsSection reviews={reviews} />
+
+      {/* Last on the page: it grows with infinite scroll. */}
+      {fresh.items.length > 0 && (
+        <section className="container-page pt-10 sm:pt-12">
+          <SectionHeading
+            title="New arrivals"
+            subtitle="Fresh products just added"
+            icon="clock"
+            href="/products?sort=newest"
+          />
+          <InfiniteProductGrid initial={fresh} loadPage={loadNewArrivalsPageAction} priorityCount={0} />
+        </section>
+      )}
+
+      {/* Campaign "popup modal on 1st visit" — homepage only. */}
+      <OfferModal campaign={campaigns.find((c) => c.showModal) ?? null} />
 
       {isEmpty && (
         <section className="container-page py-16 text-center">
