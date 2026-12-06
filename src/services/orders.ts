@@ -59,6 +59,12 @@ import { createSupplierOrdersForOrder } from './supplier-orders';
 
 type PricedLine = CartQuoteLine & {
   deliveryOffer?: DeliveryOffer;
+  /**
+   * The only thing stopping the line is an option (size, colour…) not chosen
+   * yet. It still can't be ordered, but a quote prices it, so the shopper sees
+   * the subtotal and offers before picking.
+   */
+  needsOption?: boolean;
   item?: Omit<OrderItem, '_id'>;
 };
 
@@ -142,6 +148,7 @@ async function priceLines(
     // Keep only known options; every option must have a valid selection.
     const variant: Record<string, string> = {};
     let issue: string | undefined;
+    let optionIssue: string | undefined;
     const options = p.variations
       .filter((x) => x.values.length)
       .map((x) => ({
@@ -151,7 +158,7 @@ async function priceLines(
       }));
     for (const v of options) {
       const chosen = line.variant[v.name];
-      if (!chosen || !v.values.includes(chosen)) issue = `Please choose a ${v.name}.`;
+      if (!chosen || !v.values.includes(chosen)) optionIssue ??= `Please choose a ${v.name}.`;
       else if (v.disabledValues.includes(chosen))
         issue = `${chosen} (${v.name}) is currently out of stock.`;
       else variant[v.name] = chosen;
@@ -174,6 +181,8 @@ async function priceLines(
     if (components.some((c) => !c.product || c.product.stockStatus === 'out_of_stock')) {
       issue = 'An item in this combo is out of stock.';
     }
+    const needsOption = !issue && !!optionIssue;
+    issue ??= optionIssue;
 
     const unitPrice = p.effectivePrice;
     const lineTotal = unitPrice * line.quantity;
@@ -197,6 +206,7 @@ async function priceLines(
       lineTotal,
       available: !issue,
       issue,
+      needsOption,
       deliveryOffer,
       item: {
         product: p._id,
@@ -240,16 +250,19 @@ export async function quoteCart(
   business = DEFAULT_BUSINESS_SLUG,
 ): Promise<CartQuote> {
   const priced = await priceLines(lines, { business });
-  const subtotal = priced.filter((l) => l.available).reduce((sum, l) => sum + l.lineTotal, 0);
+  // Lines only waiting for an option choice are priced as if chosen (the
+  // order itself still requires the choice — see createOrder).
+  const quotable = priced.map((l) => ({ ...l, available: l.available || !!l.needsOption }));
+  const subtotal = quotable.filter((l) => l.available).reduce((sum, l) => sum + l.lineTotal, 0);
   const { freeShippingThreshold } = await getSettings();
   const { discount, deliveryOffer, appliedCampaign, couponError } = await calculateCampaignDiscount(
-    priced,
+    quotable,
     couponCode,
   );
   const baseShipping = await shippingFor(zone, subtotal);
-  const shippingFee = applyDeliveryDiscount(baseShipping, priced, deliveryOffer);
+  const shippingFee = applyDeliveryDiscount(baseShipping, quotable, deliveryOffer);
   return {
-    lines: priced.map(({ item: _item, deliveryOffer: _do, ...rest }) => rest),
+    lines: priced.map(({ item: _item, deliveryOffer: _do, needsOption: _no, ...rest }) => rest),
     subtotal,
     shippingFee,
     discount,

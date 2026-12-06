@@ -20,7 +20,12 @@ import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { useHydrated } from '@hooks/use-hydrated';
 import { handleActionResult } from '@lib/action-client';
-import { SHIPPING_ZONE_LABELS, SHIPPING_ZONES, type ShippingZone } from '@lib/constants';
+import {
+  DELIVERY_DISCOUNT_TYPES,
+  SHIPPING_ZONE_LABELS,
+  SHIPPING_ZONES,
+  type ShippingZone,
+} from '@lib/constants';
 import { saveRecentOrder } from '@lib/recent-order';
 import { toast } from '@lib/toast';
 import { cn } from '@lib/utils';
@@ -438,16 +443,21 @@ export function CheckoutForm({ user, addresses, fees, className }: Props) {
           {quote?.couponError && (
             <p className="mt-1.5 text-xs text-[var(--status-danger-fg)]">{quote.couponError}</p>
           )}
-          {quote?.appliedCampaign && (
-            <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[var(--status-ok-fg)]">
-              <Icon name="coupon" size={13} />
-              <span>
-                {quote.appliedCampaign.title}
-                {quote.appliedCampaign.couponCode ? ` (${quote.appliedCampaign.couponCode})` : ''}{' '}
-                applied
-              </span>
-            </p>
-          )}
+          {/* A delivery offer means nothing until the district sets the charge. */}
+          {quote?.appliedCampaign &&
+            (hasLocation ||
+              !DELIVERY_DISCOUNT_TYPES.includes(quote.appliedCampaign.discountType)) && (
+              <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-[var(--status-ok-fg)]">
+                <Icon name="coupon" size={13} />
+                <span>
+                  {quote.appliedCampaign.title}
+                  {quote.appliedCampaign.couponCode
+                    ? ` (${quote.appliedCampaign.couponCode})`
+                    : ''}{' '}
+                  applied
+                </span>
+              </p>
+            )}
         </div>
         <dl className="border-line mt-3 space-y-2.5 border-t pt-4 text-sm">
           <div className="flex justify-between">
@@ -486,7 +496,9 @@ export function CheckoutForm({ user, addresses, fees, className }: Props) {
                     ) : (
                       <Taka
                         amount={quote.shippingFee}
-                        className={discounted ? 'font-semibold text-[var(--status-ok-fg)]' : undefined}
+                        className={
+                          discounted ? 'font-semibold text-[var(--status-ok-fg)]' : undefined
+                        }
                       />
                     )}
                   </span>

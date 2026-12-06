@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+import { PurchasePixel } from '@/features/analytics/purchase-pixel';
 import { Taka } from '@/features/products/price';
 import { getOrderConfirmation } from '@/services/orders';
 import { verifyAndCompletePaymentlyOrder } from '@/services/payments';
@@ -104,6 +105,11 @@ export default async function OrderSuccessPage({
               ? 'Complete your online payment below to confirm your order.'
               : 'Your order has been placed. We’ll call you shortly to confirm it before shipping.'}
         </p>
+
+        {/* COD orders count as a purchase once placed; online ones once paid. */}
+        {(!isOnline || isPaid) && (
+          <PurchasePixel orderNumber={order.orderNumber} value={order.total} currency="BDT" />
+        )}
 
         {isOnline && (
           <PaymentlyVerifier

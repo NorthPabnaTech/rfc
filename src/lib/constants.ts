@@ -303,6 +303,13 @@ export const DISCOUNT_TYPES = [
 ] as const;
 export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 
+/** Campaign discount types that only change the delivery charge. */
+export const DELIVERY_DISCOUNT_TYPES: readonly DiscountType[] = [
+  'free_delivery',
+  'half_delivery',
+  'delivery_discount',
+];
+
 export const PRODUCT_DELIVERY_DISCOUNT_TYPES = ['none', 'free', 'half', 'fixed'] as const;
 export type ProductDeliveryDiscountType = (typeof PRODUCT_DELIVERY_DISCOUNT_TYPES)[number];
 

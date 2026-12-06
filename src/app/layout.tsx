@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { Hind_Siliguri, Jost, Nunito_Sans } from 'next/font/google';
 import NextTopLoader from 'nextjs-toploader';
 
+import { MetaPixel } from '@/features/analytics/meta-pixel-script';
 import { AppProviders } from '@/providers/app-providers';
 import { SITE } from '@config/site';
 
@@ -57,6 +58,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           zIndex={9999}
         />
         <AppProviders>{children}</AppProviders>
+        {/* Meta Pixel: base code + a PageView on every route change. */}
+        <MetaPixel />
       </body>
     </html>
   );

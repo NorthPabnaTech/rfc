@@ -17,7 +17,7 @@ import { Spinner } from '@components/shared';
 import { Button } from '@components/ui/button';
 import { Input } from '@components/ui/input';
 import { handleActionResult } from '@lib/action-client';
-import { type ShippingZone } from '@lib/constants';
+import { DELIVERY_DISCOUNT_TYPES, type ShippingZone } from '@lib/constants';
 import { saveRecentOrder } from '@lib/recent-order';
 import { toast } from '@lib/toast';
 import { cn } from '@lib/utils';
@@ -97,6 +97,11 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
   });
 
   const zone = useWatch({ control: form.control, name: 'zone' }) as ShippingZone | undefined;
+  // The delivery charge (and any delivery offer) depends on the district, so
+  // it is only quoted and shown once one is picked.
+  const city = useWatch({ control: form.control, name: 'city' });
+  const hasDistrict = Boolean(city);
+  const quoteZone = hasDistrict ? zone : undefined;
   const paymentMethod = useWatch({ control: form.control, name: 'paymentMethod' }) ?? 'cod';
   const clearCouponAction = React.useCallback(() => setCouponAction(null), []);
 
@@ -118,12 +123,17 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
 
   const { quote, loading } = useCartQuote(
     quoteItems,
-    zone,
+    quoteZone,
     true,
     appliedCoupon,
     clearCouponAction,
   );
   const { isSubmitting } = form.formState;
+  const lineTotal = quote?.lines[0]?.lineTotal ?? product.effectivePrice * qty;
+  const isDeliveryOffer =
+    !!quote?.appliedCampaign &&
+    DELIVERY_DISCOUNT_TYPES.includes(quote.appliedCampaign.discountType);
+  const pickOption = (name: string, value: string) => setSelected((s) => ({ ...s, [name]: value }));
 
   const pickAddress = (id: string | 'new') => {
     setAddressId(id);
@@ -210,53 +220,12 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
         <section className="border-line space-y-4 rounded-2xl border bg-white p-5 sm:p-6">
           <h2 className="text-ink text-lg font-bold">1. Select Option & Quantity</h2>
 
-          {product.variations.map((v) => {
-            const err = showVariantErrors && !selected[v.name];
-            return (
-              <fieldset key={v.name}>
-                <legend className="text-ink mb-2 text-sm font-semibold">
-                  {v.name}
-                  {selected[v.name] && (
-                    <span className="text-muted font-normal">: {selected[v.name]}</span>
-                  )}
-                  {err && (
-                    <span className="ml-2 text-xs font-medium text-[var(--status-danger-fg)]">
-                      Required
-                    </span>
-                  )}
-                </legend>
-                <div className="flex flex-wrap gap-2">
-                  {v.values.map((val) => {
-                    const isDisabled = (v.disabledValues ?? []).includes(val);
-                    const on = selected[v.name] === val && !isDisabled;
-                    return (
-                      <button
-                        key={val}
-                        type="button"
-                        disabled={isDisabled}
-                        aria-pressed={on}
-                        title={isDisabled ? 'Out of stock' : undefined}
-                        onClick={() => setSelected((s) => ({ ...s, [v.name]: val }))}
-                        className={cn(
-                          'min-w-12 rounded-full border px-4 py-2 text-sm font-medium transition',
-                          isDisabled
-                            ? 'border-line bg-well text-subtle cursor-not-allowed line-through opacity-50'
-                            : on
-                              ? 'bg-noir border-noir text-white'
-                              : cn(
-                                  'text-ink hover:border-ink bg-white',
-                                  err ? 'border-[var(--status-danger-fg)]' : 'border-line-2/70',
-                                ),
-                        )}
-                      >
-                        {val}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            );
-          })}
+          <VariantOptions
+            product={product}
+            selected={selected}
+            onPick={pickOption}
+            showErrors={showVariantErrors}
+          />
 
           <div className="flex items-center justify-between pt-1">
             <span className="text-ink text-sm font-semibold">Quantity</span>
@@ -377,13 +346,29 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-ink line-clamp-2 text-sm font-semibold">{product.name}</p>
-              <p className="text-muted text-xs">
+              {/* Desktop shows the choices made in step 1, right beside this. */}
+              <p className="text-muted hidden text-xs lg:block">
                 Qty: {qty}
-                {Object.keys(selected).length > 0 &&
-                  ` · ${Object.values(selected).join(', ')}`}
+                {Object.keys(selected).length > 0 && ` · ${Object.values(selected).join(', ')}`}
               </p>
             </div>
-            <Taka amount={product.effectivePrice * qty} className="text-ink text-sm font-bold" />
+            <Taka amount={lineTotal} className="text-ink text-sm font-bold" />
+          </div>
+
+          {/* On mobile step 1 is far above, so options and quantity can be
+              changed right here, next to the Confirm button. */}
+          <div className="space-y-3 lg:hidden">
+            <VariantOptions
+              product={product}
+              selected={selected}
+              onPick={pickOption}
+              showErrors={showVariantErrors}
+              size="sm"
+            />
+            <div className="flex items-center justify-between">
+              <span className="text-ink text-sm font-semibold">Quantity</span>
+              <QuantityStepper value={qty} onChange={setQty} size="sm" />
+            </div>
           </div>
 
           <div className="border-line border-t pt-3">
@@ -427,7 +412,7 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
             {quote?.couponError && (
               <p className="mt-1.5 text-xs text-[var(--status-danger-fg)]">{quote.couponError}</p>
             )}
-            {quote?.appliedCampaign && (
+            {quote?.appliedCampaign && (!isDeliveryOffer || hasDistrict) && (
               <p className="mt-1.5 text-xs font-medium text-[var(--status-ok-fg)]">
                 Offer applied: {quote.appliedCampaign.title}
               </p>
@@ -438,7 +423,7 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal</dt>
               <dd className="text-ink font-medium">
-                {quote ? <Taka amount={quote.subtotal} /> : <Taka amount={product.effectivePrice * qty} />}
+                <Taka amount={quote ? quote.subtotal : lineTotal} />
               </dd>
             </div>
             {quote && quote.discount > 0 && (
@@ -453,6 +438,9 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
               <dt className="text-muted">Delivery</dt>
               <dd className="text-ink font-medium">
                 {(() => {
+                  if (!hasDistrict) {
+                    return <span className="text-muted text-xs">Select district</span>;
+                  }
                   const baseFee = fees[zone ?? 'outside_dhaka'];
                   if (!quote) return <Taka amount={baseFee} />;
                   const discounted = quote.shippingFee < baseFee;
@@ -466,7 +454,9 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
                       ) : (
                         <Taka
                           amount={quote.shippingFee}
-                          className={discounted ? 'font-semibold text-[var(--status-ok-fg)]' : undefined}
+                          className={
+                            discounted ? 'font-semibold text-[var(--status-ok-fg)]' : undefined
+                          }
                         />
                       )}
                     </span>
@@ -482,7 +472,7 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
                 {quote ? (
                   <Taka amount={quote.total} />
                 ) : (
-                  <Taka amount={product.effectivePrice * qty + fees[zone ?? 'inside_dhaka']} />
+                  <Taka amount={lineTotal + (hasDistrict ? fees[zone ?? 'outside_dhaka'] : 0)} />
                 )}
               </dd>
             </div>
@@ -511,5 +501,75 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
         </div>
       </aside>
     </Form>
+  );
+}
+
+type VariantOptionsProps = {
+  product: ProductDetailDTO;
+  selected: Record<string, string>;
+  onPick: (name: string, value: string) => void;
+  showErrors: boolean;
+  size?: 'sm' | 'md';
+};
+
+/** Option chips (size, colour…) for one product; used in step 1 and the mobile summary. */
+function VariantOptions({
+  product,
+  selected,
+  onPick,
+  showErrors,
+  size = 'md',
+}: VariantOptionsProps) {
+  return (
+    <>
+      {product.variations.map((v) => {
+        const err = showErrors && !selected[v.name];
+        return (
+          <fieldset key={v.name}>
+            <legend className="text-ink mb-2 text-sm font-semibold">
+              {v.name}
+              {selected[v.name] && (
+                <span className="text-muted font-normal">: {selected[v.name]}</span>
+              )}
+              {err && (
+                <span className="ml-2 text-xs font-medium text-[var(--status-danger-fg)]">
+                  Required
+                </span>
+              )}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {v.values.map((val) => {
+                const isDisabled = (v.disabledValues ?? []).includes(val);
+                const on = selected[v.name] === val && !isDisabled;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    disabled={isDisabled}
+                    aria-pressed={on}
+                    title={isDisabled ? 'Out of stock' : undefined}
+                    onClick={() => onPick(v.name, val)}
+                    className={cn(
+                      'rounded-full border font-medium transition',
+                      size === 'sm' ? 'min-w-10 px-3 py-1.5 text-xs' : 'min-w-12 px-4 py-2 text-sm',
+                      isDisabled
+                        ? 'border-line bg-well text-subtle cursor-not-allowed line-through opacity-50'
+                        : on
+                          ? 'bg-noir border-noir text-white'
+                          : cn(
+                              'text-ink hover:border-ink bg-white',
+                              err ? 'border-[var(--status-danger-fg)]' : 'border-line-2/70',
+                            ),
+                    )}
+                  >
+                    {val}
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        );
+      })}
+    </>
   );
 }
