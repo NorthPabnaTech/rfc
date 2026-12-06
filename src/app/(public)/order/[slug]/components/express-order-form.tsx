@@ -383,8 +383,9 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
               {appliedCoupon ? (
                 <Button
                   type="button"
-                  size="sm"
-                  variant="secondary"
+                  size="md"
+                  variant="danger"
+                  className="shrink-0 px-4"
                   disabled={couponAction === 'remove'}
                   onClick={() => {
                     setCouponAction('remove');
@@ -397,8 +398,9 @@ export function ExpressOrderForm({ product, user, addresses, fees }: Props) {
               ) : (
                 <Button
                   type="button"
-                  size="sm"
-                  variant="secondary"
+                  size="md"
+                  variant="primary"
+                  className="shrink-0 px-4"
                   disabled={!couponInput.trim() || couponAction === 'apply'}
                   onClick={() => {
                     setCouponAction('apply');
