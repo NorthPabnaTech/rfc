@@ -34,6 +34,7 @@ import { AppError } from '@lib/errors';
 import { sanitizeRichText } from '@lib/sanitize';
 import type { ProductOutput } from '@lib/validators/catalog';
 
+import { queueAialapSync } from './aialap';
 import { businessQueryFilter } from './businesses';
 import {
   populated,
@@ -469,11 +470,13 @@ export async function saveProduct(
     doc.set({ ...baseData, sku });
     await doc.save();
     await deleteImages(removed);
+    queueAialapSync([String(doc._id)]);
     return { id: String(doc._id), slug: doc.slug };
   }
 
   const sku = await generateUniqueSku();
   const doc = await ProductModel.create({ ...baseData, sku });
+  queueAialapSync([String(doc._id)]);
   return { id: String(doc._id), slug: doc.slug };
 }
 
@@ -489,6 +492,7 @@ export async function deleteProduct(id: string): Promise<void> {
   if (!doc) throw new AppError('Product not found.', 404);
   await ReviewModel.deleteMany({ product: id });
   await deleteImages(doc.images);
+  queueAialapSync([], [{ id, name: doc.name }]);
 }
 
 /** Lightweight product search for the admin manual-order item picker. */

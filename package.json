@@ -20,7 +20,8 @@
     "test:smoke": "tsx --conditions=react-server --env-file=.env.local scripts/smoke-test.ts",
     "test:reseller": "tsx --conditions=react-server --env-file=.env.local scripts/reseller-money-test.ts",
     "seed:demo": "tsx --conditions=react-server --env-file=.env.local scripts/seed-demo.ts",
-    "sync:locations": "tsx scripts/sync-bd-locations.ts"
+    "sync:locations": "tsx scripts/sync-bd-locations.ts",
+    "sync:aialap": "tsx --conditions=react-server --env-file=.env.local scripts/sync-aialap.ts"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": [

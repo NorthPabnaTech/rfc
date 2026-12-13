@@ -20,6 +20,7 @@ import {
 import { AppError } from '@lib/errors';
 import type { StockAdjustmentOutput } from '@lib/validators/management';
 
+import { queueAialapSync } from './aialap';
 import { toStockMovement } from './mappers';
 
 function escapeRegex(s: string): string {
@@ -37,7 +38,7 @@ export async function adjustProductStock(
 ): Promise<{ stockQuantity: number; stockStatus: Product['stockStatus'] }> {
   await connectDB();
 
-  return withTransaction(async (session) => {
+  const result = await withTransaction(async (session) => {
     const qty = input.quantity;
     const isIn = input.type === 'stock_in';
 
@@ -119,6 +120,8 @@ export async function adjustProductStock(
 
     return { stockQuantity: newQuantity, stockStatus: updated.stockStatus };
   });
+  queueAialapSync([input.productId]);
+  return result;
 }
 
 /**

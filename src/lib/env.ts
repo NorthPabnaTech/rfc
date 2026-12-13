@@ -41,6 +41,8 @@ const schema = z.object({
   // Google OAuth (optional; enables "Continue with Google" on /login & /register).
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  // Aialap secret API key (catalog sync). Optional: without it sync is skipped.
+  AI_ALAP: z.string().min(1).optional(),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 

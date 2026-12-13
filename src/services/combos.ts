@@ -17,6 +17,7 @@ import { sanitizeRichText } from '@lib/sanitize';
 import { formatNumber } from '@lib/utils/format';
 import type { ComboOutput } from '@lib/validators/catalog';
 
+import { queueAialapSync } from './aialap';
 import { businessQueryFilter } from './businesses';
 import { toImage, toProductCard } from './mappers';
 import { publicProductFilter } from './products';
@@ -230,8 +231,10 @@ export async function saveCombo(
     doc.set(data);
     await doc.save();
     await deleteImages(removed);
+    queueAialapSync([String(doc._id)]);
     return { id: String(doc._id), slug: doc.slug };
   }
   const doc = await ProductModel.create(data);
+  queueAialapSync([String(doc._id)]);
   return { id: String(doc._id), slug: doc.slug };
 }
