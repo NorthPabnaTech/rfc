@@ -8,6 +8,7 @@ import type {
 } from '@/types';
 import { AppError } from '@lib/errors';
 
+import { queueAialapSync } from './aialap';
 import { getSupplierAdapter, isSupplierApiConfigured } from './suppliers/registry';
 import type { SupplierProductsPage, SupplierStockFilter } from './suppliers/types';
 
@@ -233,6 +234,7 @@ export async function syncSupplierProducts(
 
   const now = new Date();
   let updated = 0;
+  const updatedIds: string[] = [];
 
   for (const local of linked) {
     if (!local.supplierProductId) continue;
@@ -271,7 +273,11 @@ export async function syncSupplierProducts(
 
     await local.save();
     updated++;
+    updatedIds.push(String(local._id));
   }
+
+  // Push the new stock / prices / variants to the Aialap chat bot (background, never throws).
+  queueAialapSync(updatedIds);
 
   await SupplierModel.findByIdAndUpdate(supplier._id, {
     lastSyncAt: now,
