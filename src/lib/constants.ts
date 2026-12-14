@@ -547,8 +547,9 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 /** Public widget key from the Aialap dashboard (safe to expose in the page). */
 export const AIALAP_WIDGET_KEY = 'pk_ca9ff162dfa3a9bf31395caab86d756b';
-export const AIALAP_WIDGET_SRC = 'https://omni-chat-ai-theta.vercel.app/widget.js';
-export const AIALAP_SYNC_URL = 'https://omni-chat-ai-theta.vercel.app/api/v1/catalog/sync';
+/** Paths on the Aialap server (its domain comes from the AI_ALAP_URL env). */
+export const AIALAP_WIDGET_PATH = '/widget.js';
+export const AIALAP_SYNC_PATH = '/api/v1/catalog/sync';
 /** Aialap accepts at most 100 items per request. */
 export const AIALAP_BATCH_LIMIT = 100;
 /** The floating WhatsApp button is hidden while the Aialap chat is live. */

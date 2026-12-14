@@ -4,7 +4,7 @@ import { after } from 'next/server';
 
 import { SITE } from '@/config/site';
 import { connectDB, ProductModel } from '@/database';
-import { AIALAP_BATCH_LIMIT, AIALAP_SYNC_URL, DEFAULT_BUSINESS_SLUG } from '@lib/constants';
+import { AIALAP_BATCH_LIMIT, AIALAP_SYNC_PATH, DEFAULT_BUSINESS_SLUG } from '@lib/constants';
 import { serverEnv } from '@lib/env';
 
 /**
@@ -114,11 +114,12 @@ function toAialap(p: LeanProduct, base: string | null): AialapProduct {
 
 async function post(products: AialapProduct[]): Promise<number> {
   const key = serverEnv.AI_ALAP;
-  if (!key) return 0;
+  const baseUrl = serverEnv.AI_ALAP_URL;
+  if (!key || !baseUrl) return 0;
   let sent = 0;
   for (let i = 0; i < products.length; i += AIALAP_BATCH_LIMIT) {
     const chunk = products.slice(i, i + AIALAP_BATCH_LIMIT);
-    const res = await fetch(AIALAP_SYNC_URL, {
+    const res = await fetch(`${baseUrl}${AIALAP_SYNC_PATH}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({ products: chunk }),
@@ -152,7 +153,9 @@ export async function syncProductsToAialap(ids: string[]): Promise<number> {
  * `siteUrl` overrides NEXT_PUBLIC_SITE_URL for the product links.
  */
 export async function syncAllProductsToAialap(siteUrl = SITE.url): Promise<number> {
-  if (!serverEnv.AI_ALAP) throw new Error('AI_ALAP is not set.');
+  if (!serverEnv.AI_ALAP || !serverEnv.AI_ALAP_URL) {
+    throw new Error('AI_ALAP and AI_ALAP_URL must both be set.');
+  }
   const base = publicBase(siteUrl);
   if (!base) {
     throw new Error(

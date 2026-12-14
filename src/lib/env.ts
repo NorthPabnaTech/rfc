@@ -43,6 +43,11 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   // Aialap secret API key (catalog sync). Optional: without it sync is skipped.
   AI_ALAP: z.string().min(1).optional(),
+  // Aialap server domain (widget script + sync API), e.g. https://omni-chat-ai-theta.vercel.app
+  AI_ALAP_URL: z
+    .url()
+    .optional()
+    .transform((v) => v?.replace(/\/+$/, '')),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 });
 
@@ -55,8 +60,7 @@ if (!parsed.success) {
   throw new Error(`Invalid server environment variables:\n${issues}`);
 }
 
-const useTestDb =
-  Boolean(parsed.data.USE_TEST_DB) || parsed.data.NODE_ENV === 'test';
+const useTestDb = Boolean(parsed.data.USE_TEST_DB) || parsed.data.NODE_ENV === 'test';
 const activeDbName = useTestDb ? parsed.data.MONGODB_DB_TEST : parsed.data.MONGODB_DB;
 const activeDbUri = useTestDb
   ? (parsed.data.MONGODB_URI_TEST ?? parsed.data.MONGODB_URI)
