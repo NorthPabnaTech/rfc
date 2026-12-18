@@ -546,7 +546,7 @@ export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 /* ─── Aialap AI chat (website chatbot + catalog sync) ───────────────────── */
 
 /** Public widget key from the Aialap dashboard (safe to expose in the page). */
-export const AIALAP_WIDGET_KEY = 'pk_ca9ff162dfa3a9bf31395caab86d756b';
+export const AIALAP_WIDGET_KEY = 'pk_a0bb271582f598eca6212592b07d0a7b';
 /** Paths on the Aialap server (its domain comes from the AI_ALAP_URL env). */
 export const AIALAP_WIDGET_PATH = '/widget.js';
 export const AIALAP_SYNC_PATH = '/api/v1/catalog/sync';
