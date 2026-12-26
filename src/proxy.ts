@@ -7,6 +7,10 @@ import { SESSION_COOKIE, sessionKey, verifySessionToken } from '@lib/auth/token'
  * cookie before rendering. This is only a fast first gate — every protected
  * page and every server action re-verifies the user against the database
  * (see lib/auth/current-user.ts).
+ *
+ * The role is deliberately not checked here: the one in the cookie is from
+ * sign-in time, so a user promoted to admin since then would be bounced home.
+ * `requireAdminPage()` checks the current role in the database.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -19,10 +23,6 @@ export async function proxy(request: NextRequest) {
     const url = new URL('/login', request.url);
     url.searchParams.set('next', pathname + search);
     return NextResponse.redirect(url);
-  }
-
-  if (pathname.startsWith('/admin') && session.role !== 'admin') {
-    return NextResponse.redirect(new URL('/', request.url));
   }
 
   return NextResponse.next();
